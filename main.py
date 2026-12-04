@@ -1,14 +1,20 @@
 """GTA7 - a top-down city crime game.
 
 Run:  python main.py
+Record a data session (for the experiment):
+      python main.py --player P1 --minutes 5
+      Use an anonymous ID like P1, never a real name (the repo is public).
 Keys: W/S or arrows = drive/brake, A/D = steer, SPACE = handbrake,
       E = steal a parked car, R = restart, ESC = quit.
 Drive into a ringing payphone to take a job.
 """
 
+import argparse
 import math
 import random
 import sys
+from datetime import datetime
+from pathlib import Path
 
 import pygame
 from settings import (TITLE, SCREEN_W, SCREEN_H, FPS, TILE, SEED, PARKED_CARS,
@@ -20,10 +26,20 @@ from car import Car, resolve_car_collision
 from police import Cop
 from missions import MissionManager
 import graphics
+from decisions import DecisionRecorder
+
+DATA_DIR = Path(__file__).parent / "data" / "human"
 
 
 class Game:
-    def __init__(self):
+    def __init__(self, player=None, minutes=None, seed=None):
+        self.seed = seed              # fixed seed = same parked cars, phones and jobs every run
+        self.player_id = player
+        self.session_limit = minutes * 60 if minutes else None
+        self.recorder = None
+        if player:
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            self.recorder = DecisionRecorder(DATA_DIR / f"{player}_{stamp}.csv", player, "human")
         pygame.init()
         self.screen = pygame.display.set_mode((SCREEN_W, SCREEN_H))
         pygame.display.set_caption(TITLE)
@@ -44,7 +60,7 @@ class Game:
     # ---------------------------------------------------------------- setup
 
     def new_game(self):
-        self.rng = random.Random()
+        self.rng = random.Random(self.seed)
         self.map = self.base_map.copy()        # skid marks get painted onto this copy
         self.station = self.city.nearest_road((self.city.size // 2, self.city.size // 2))
         self.player = Car("sedan", self.city.center(self.station))
@@ -62,6 +78,7 @@ class Game:
         self.ram_cooldown = 0.0
         self.messages = []           # (text, color, time_left)
         self.busted_timer = 0.0
+        self.session_time = 0.0
         self.camera = pygame.Vector2(self.player.pos)
 
     def say(self, text, color=TEXT, time=2.5):
@@ -136,7 +153,14 @@ class Game:
         self.update_wanted(dt)
         self.update_bust(dt)
         if self.state != "playing":
+            if self.recorder:
+                self.recorder.cancel()      # don't count a turn that ended in a bust
             return
+        if self.recorder:
+            self.recorder.update(self)
+        self.session_time += dt
+        if self.session_limit and self.session_time >= self.session_limit:
+            self.state = "done"
 
         for event, value in self.missions.update(dt, self.player.pos, self.wanted):
             if event == "message":
@@ -269,6 +293,9 @@ class Game:
             self.draw_hud(offset)
             if self.state == "busted":
                 self.draw_banner("BUSTED", f"Fined ${self.fine:,}", SIREN_BLUE)
+            elif self.state == "done":
+                n = len(self.recorder.rows) if self.recorder else 0
+                self.draw_banner("TIME'S UP", f"Thanks! {n} decisions saved.  Press ESC to quit.", CASH)
         pygame.display.flip()
 
     def draw_hud(self, offset):
@@ -333,6 +360,17 @@ class Game:
         self.outlined(self.small, self.player.kind.upper(), TEXT_DIM, (SCREEN_W - 16, SCREEN_H - 62),
                       anchor="topright")
 
+        # recording indicator for data sessions
+        if self.recorder:
+            dot = SIREN_RED if int(self.t * 2) % 2 else (120, 30, 30)
+            pygame.draw.circle(self.screen, dot, (24, SCREEN_H - 24), 7)
+            left = ""
+            if self.session_limit:
+                s = max(0, self.session_limit - self.session_time)
+                left = f"   {int(s // 60)}:{int(s % 60):02d} left"
+            self.outlined(self.small, f"REC {self.player_id}  {len(self.recorder.rows)} turns{left}",
+                          TEXT, (38, SCREEN_H - 32), anchor="topleft")
+
         # messages
         for i, (text, col, tl) in enumerate(self.messages):
             self.outlined(self.font, text, col, (SCREEN_W // 2, 110 + i * 26))
@@ -363,9 +401,15 @@ class Game:
         self.screen.blit(img, rect)
 
     def quit(self):
+        if self.recorder:
+            self.recorder.close()
         pygame.quit()
         sys.exit()
 
 
 if __name__ == "__main__":
-    Game().run()
+    parser = argparse.ArgumentParser(description="GTA7")
+    parser.add_argument("--player", help="anonymous ID to record a data session, e.g. P1")
+    parser.add_argument("--minutes", type=float, help="end the session after this many minutes")
+    args = parser.parse_args()
+    Game(args.player, args.minutes).run()
