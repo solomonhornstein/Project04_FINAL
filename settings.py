@@ -25,11 +25,19 @@ CAR_TYPES = {
     "van":    dict(max_speed=260, accel=190, turn=2.3, color=(230, 230, 220), length=40, width=20),
     "taxi":   dict(max_speed=320, accel=250, turn=2.8, color=(245, 200, 40), length=34, width=18),
     "police": dict(max_speed=355, accel=300, turn=3.0, color=(28, 28, 36), length=35, width=18),
+    "beater": dict(max_speed=240, accel=190, turn=2.6, color=(128, 108, 88), length=32, width=17),
 }
+
+# ---- chop shops: sell stolen cars ----
+CHOP_SHOPS = 2
+CAR_PRICES = {"sports": 1000, "van": 450, "taxi": 350, "sedan": 250}   # beaters are worthless
+SELL_RANGE = 40          # pixels from the shop door
 BRAKE = 560
 DRAG = 150
 REVERSE_FACTOR = 0.4
 PARKED_CARS = 34
+PARK_OFFSET = 24          # parked cars sit this far toward the curb, leaving the lane clear
+TRAFFIC_CARS = 16         # civilian cars driving around
 
 # ---- police and wanted level ----
 WANTED_MAX = 5

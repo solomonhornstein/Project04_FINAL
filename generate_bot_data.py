@@ -35,7 +35,7 @@ def play(run, minutes, seed):
         game.step(DT, throttle, steer, handbrake)
     rows = len(game.recorder.rows)
     game.recorder.close()
-    return rows, game.missions.completed, busts
+    return rows, game.missions.completed, busts, bot.rescues
 
 
 if __name__ == "__main__":
@@ -49,7 +49,7 @@ if __name__ == "__main__":
         OUT.unlink()
     total = 0
     for run in range(args.runs):
-        rows, jobs, busts = play(run, args.minutes, args.seed)
+        rows, jobs, busts, rescues = play(run, args.minutes, args.seed)
         total += rows
-        print(f"run {run}: {rows} decisions, {jobs} jobs done, {busts} busts")
+        print(f"run {run}: {rows} decisions, {jobs} jobs done, {busts} busts, {rescues} rescues")
     print(f"saved {total} decisions to {OUT}")

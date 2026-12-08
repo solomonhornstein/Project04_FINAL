@@ -27,6 +27,9 @@ class BotDriver:
         self.repath_timer = 0.0
         self.stuck_timer = 0.0
         self.reverse_timer = 0.0
+        self.failed_backups = 0      # back-ups in a row that didn't free the car
+        self.backup_clock = 0.0
+        self.rescues = 0             # times the bot had to be put back on the road
 
     def controls(self, game, dt):
         """Return (throttle, steer, handbrake) for this frame."""
@@ -39,14 +42,18 @@ class BotDriver:
         self.repath_timer -= dt
         if goal != self.goal or self.repath_timer <= 0 or not self.path:
             self.goal = goal
-            # parked cars block their lane, so plan around them (roads are 2 lanes wide)
-            blocked = {c for p in game.parked for c in (city.cell_of(q) for q in p.circles())}
+            # parked cars and nearby traffic block their lane, so plan around
+            # them (roads are 2 lanes wide). Police are NOT avoided: by design.
+            obstacles = list(game.parked) + [t.car for t in game.traffic.cars
+                                             if t.car.pos.distance_to(car.pos) < 8 * TILE]
+            blocked = {city.cell_of(q) for o in obstacles for q in o.circles()}
             start, end = city.nearest_road(car.cell), city.nearest_road(goal)
             blocked -= {start, end}
             self.path = astar(start, end, lambda c: (n for n in city.road_neighbors(c) if n not in blocked))
             if not self.path:                       # fully blocked: ignore parked cars
                 self.path = astar(start, end, city.road_neighbors)
-            self.repath_timer = 1.5
+            near_traffic = any(t.car.pos.distance_to(car.pos) < 4 * TILE for t in game.traffic.cars)
+            self.repath_timer = 0.5 if near_traffic else 1.5
         points = [city.center(c) for c in self.path] + [city.center(goal)]
 
         # drop route points we've already passed: keep from the closest one on
@@ -74,11 +81,36 @@ class BotDriver:
         if self.reverse_timer > 0:
             self.reverse_timer -= dt
             return -1.0, -steer, False
+        self.backup_clock += dt
+        if self.backup_clock > 6:            # 6 s without needing a back-up: we're fine
+            self.failed_backups = 0
         if abs(car.speed) < 20:
             self.stuck_timer += dt
             if self.stuck_timer > 0.8:
-                self.reverse_timer, self.stuck_timer = 0.6, 0.0
+                self.stuck_timer = 0.0
                 self.repath_timer = 0
+                self.failed_backups += 1
+                self.backup_clock = 0.0
+                if self.failed_backups >= 3:
+                    self._rescue(game)       # wedged: a person would wiggle out; the bot can't
+                else:
+                    self.reverse_timer = 0.6 + 0.3 * self.failed_backups
         else:
             self.stuck_timer = 0.0
         return throttle, steer, False
+
+    def _rescue(self, game):
+        """Last resort, bot only: put the car back on the nearest road and throw
+        away the turn in progress, so the data never contains a jump."""
+        city, car = game.city, game.player
+        road = city.nearest_road(car.cell)
+        car.pos = city.center(road)
+        car.speed = 0.0
+        if self.path:
+            nxt = city.center(self.path[min(2, len(self.path) - 1)]) - car.pos
+            if nxt.length_squared():
+                car.angle = math.atan2(nxt.y, nxt.x)
+        if game.recorder:
+            game.recorder.cancel()
+        self.failed_backups = 0
+        self.rescues += 1

@@ -172,6 +172,10 @@ def car_sprite(kind):
     pygame.draw.rect(s, (255, 250, 200), (body.right - 3, body.bottom - 6, 2, 4))
     pygame.draw.rect(s, (200, 30, 30), (body.x + 1, body.y + 2, 2, 4))
     pygame.draw.rect(s, (200, 30, 30), (body.x + 1, body.bottom - 6, 2, 4))
+    if kind == "beater":     # dents and a mismatched door
+        pygame.draw.circle(s, shade(color, 0.7), (body.x + L * 0.7, body.y + 5), 3)
+        pygame.draw.circle(s, shade(color, 0.75), (body.x + L * 0.35, body.bottom - 5), 2)
+        pygame.draw.rect(s, (90, 110, 95), (body.x + L * 0.42, body.bottom - 4, L * 0.22, 3))
     if kind == "taxi":
         pygame.draw.rect(s, (30, 30, 30), (body.centerx - 3, body.centery - 4, 6, 8))
     _sprite_cache[kind] = s
@@ -282,3 +286,32 @@ def build_minimap(city):
         for x in range(city.size):
             s.fill(colors[city.tiles[y][x]], (x * MINI, y * MINI, MINI, MINI))
     return s.convert()
+
+
+def draw_chop_shop(surface, pos, t, open_for_business, font):
+    """A garage with a roll-up door, a CHOP SHOP sign and a painted pad to park on."""
+    x, y = int(pos[0]), int(pos[1])
+    col = (90, 235, 130) if open_for_business else (255, 70, 70)
+    pulse = 0.7 + 0.3 * math.sin(t * 4)
+    # parking pad: where you stop to sell (dashed ring)
+    for k in range(16):
+        a0, a1 = k * math.pi / 8, k * math.pi / 8 + math.pi / 14
+        pygame.draw.arc(surface, shade(col, 0.55 + 0.25 * pulse), (x - 36, y - 36, 72, 72), a0, a1, 3)
+    # garage
+    r = pygame.Rect(0, 0, 46, 34)
+    r.midbottom = (x, y - 8)
+    pygame.draw.rect(surface, (18, 18, 22), r.move(4, 4), border_radius=4)          # shadow
+    pygame.draw.rect(surface, (62, 64, 74), r, border_radius=4)                     # walls
+    pygame.draw.rect(surface, (96, 98, 112), r, 2, border_radius=4)
+    door = pygame.Rect(r.x + 7, r.y + 9, r.w - 14, r.h - 9)
+    pygame.draw.rect(surface, (128, 132, 146), door)
+    for yy in range(door.y + 3, door.bottom, 4):                                   # door slats
+        pygame.draw.line(surface, (92, 96, 108), (door.x, yy), (door.right - 1, yy))
+    # sign
+    label = font.render("CHOP SHOP $", True, shade(col, pulse))
+    sign = label.get_rect().inflate(12, 6)
+    sign.midbottom = (x, r.top - 3)
+    pygame.draw.rect(surface, (12, 12, 16), sign.move(2, 2), border_radius=4)
+    pygame.draw.rect(surface, (20, 20, 26), sign, border_radius=4)
+    pygame.draw.rect(surface, shade(col, pulse), sign, 1, border_radius=4)
+    surface.blit(label, label.get_rect(center=sign.center))

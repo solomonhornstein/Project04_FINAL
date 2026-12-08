@@ -36,6 +36,7 @@ class Car:
 
     def update(self, dt, throttle, steer, city, handbrake=False):
         """throttle and steer are in [-1, 1]."""
+        self.unstick(city)
         # --- speed ---
         if throttle > 0:
             self.speed += self.accel * throttle * dt
@@ -73,6 +74,20 @@ class Car:
         # scraping a wall slows you; a head-on hit bounces you back
         self.speed = self.speed * 0.55 if moved else -self.speed * 0.25
 
+    def unstick(self, city):
+        """If a bump from another car pushed us into a wall, move to the nearest
+        free spot. Otherwise every move would count as blocked and the car
+        would be frozen in place."""
+        if not self._blocked(self.pos, self.angle, city):
+            return
+        for r in range(2, 26, 2):
+            for k in range(16):
+                a = k * math.pi / 8
+                p = self.pos + pygame.Vector2(math.cos(a), math.sin(a)) * r
+                if not self._blocked(p, self.angle, city):
+                    self.pos = p
+                    return
+
     def circles(self, pos=None, angle=None):
         """Two collision circles along the car's length (front and back)."""
         pos = self.pos if pos is None else pos
@@ -90,6 +105,8 @@ class Car:
 
 def resolve_car_collision(a, b, a_static=False, b_static=False):
     """Push two overlapping cars apart. Returns the impact speed (0 if no contact)."""
+    if a.pos.distance_squared_to(b.pos) > 2500:      # more than 50 px apart: can't touch
+        return 0.0
     best = None
     for ca in a.circles():
         for cb in b.circles():

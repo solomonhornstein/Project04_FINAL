@@ -19,7 +19,13 @@ python -m pytest tests                  # tests
 
 Uses `pygame-ce`, the community edition of pygame, because standard pygame has no Python 3.14 build. The code still uses `import pygame`.
 
-**Controls:** W/S drive and brake, A/D steer, Space handbrake, E steal a parked car, R restart, Esc quit. Drive into a ringing payphone to take a job.
+**Controls:** W/S drive and brake, A/D steer, Space handbrake, E steal a parked car (or sell at a chop shop), R restart, Esc quit. Drive into a ringing payphone to take a job.
+
+You start in a worthless **beater**, and get one again after being busted.
+
+**Jobs:** rush $500, delivery $1,000, getaway $3,000. Picking up the crew on a getaway puts you at 3 stars.
+
+**Stealing cars** gets you 1 star (every theft is reported), or 2 stars if a cop sees it. Switch cars while no cop can see you and they lose you, down to 1 star for the new theft. **Chop shops** (green `$` on the minimap) buy stolen cars: sports $1,000, van $450, taxi $350, sedan $250. After a sale you get a worthless beater. Shops won't buy while you're wanted.
 
 **Privacy:** record sessions under anonymous IDs (P1, P2, ...), never real names. The repo is public.
 
@@ -39,7 +45,9 @@ Features recorded at each decision:
 
 The goal is the current job target, or the nearest payphone when there is no job.
 
-**Bot driver** (`bot_driver.py`): always drives the shortest A* route to its goal and ignores the police. This is a deliberate "textbook driver".
+**Bot driver** (`bot_driver.py`): always drives the shortest A* route to its goal and ignores the police. It never steals cars, so it always drives the starting beater, while humans can switch to faster cars. This is a deliberate "textbook driver". It steers around parked cars and traffic by changing lanes, as any driver must. If it wedges itself somewhere it cannot back out of (about once a minute), it is put back on the nearest road and the turn in progress is discarded. Those "rescues" are counted in `generate_bot_data.py`'s output.
+
+**Traffic** (`traffic.py`): 16 civilian cars drive in the right-hand lane, pick random turns at intersections, and stop for cars ahead. Traffic was added on Dec 8. Every dataset used in the final results was recorded with traffic on.
 
 **Model** (`experiment.py`): multinomial logistic regression on standardized features (scikit-learn). Turns that are impossible at an intersection are given probability 0.
 
@@ -55,7 +63,7 @@ The goal is the current job target, or the nearest payphone when there is no job
 
 See `results/results.md` and `results/accuracy.png`.
 
-So far (bots only): "always straight" 76%, shortest-route rule 94%, LR trained on bots 96% on unseen bot runs.
+So far (bots only, final game version): "always straight" 71%, shortest-route rule 93%, LR trained on bots 93% on unseen bot runs.
 
 _Human results: to be added after classmate sessions._
 
@@ -65,18 +73,22 @@ _To fill in as results come in._ Known so far:
 - The bot's "goal" is a guess about what the player intends (job target or nearest payphone). Humans may have other goals, which counts against every model.
 - Only one bot style (shortest route, ignores police), so a bot-trained model cannot learn anything about how drivers react to police.
 - Small human sample: a few hundred decisions from a handful of classmates.
+- The bot always drives the slow beater; humans often steal faster cars. Speed is one of the model's inputs, so this is a difference between the two datasets.
+- The bot is occasionally "rescued" from tight spots; a human would wiggle out instead. The turn in progress is discarded, so it never enters the data.
 
 ## Files
 
 | File | What it does |
 |---|---|
-| `main.py` | Game loop, recording mode (`--player`, `--minutes`), HUD |
+| `main.py` | Game loop and recording mode (`--player`, `--minutes`) |
+| `hud.py` | On-screen display: speedometer, cash, wanted level, job bar, messages |
+| `traffic.py` | Civilian traffic |
 | `decisions.py` | Records each intersection decision and its features |
 | `bot_driver.py` | Shortest-route bot that plays by itself |
 | `generate_bot_data.py` | Runs the bot without a window and saves its decisions |
 | `experiment.py` | Training, evaluation, results table and chart |
 | `city.py`, `car.py`, `police.py`, `missions.py`, `pathfinding.py`, `graphics.py`, `settings.py` | The game |
-| `tests/` | Tests for the city, A* and the turn labels |
+| `tests/` | Tests for the city, A*, the turn labels, car-switch escapes and chop shops |
 | `data/bot/`, `data/human/` | Recorded decisions |
 | `RESEARCH_LOG.md` | Dated research trail |
 
@@ -86,7 +98,7 @@ I used **Claude (Anthropic)** throughout this project.
 
 **What Claude did:**
 - Brainstormed project ideas with me, and suggested the three candidate research questions (see the research log).
-- Wrote the code: the GTA7 game, the decision recorder, the bot driver, the bot data generator, the experiment script and the tests.
+- Wrote the code: the GTA7 game (including traffic and the HUD), the decision recorder, the bot driver, the bot data generator, the experiment script and the tests.
 - Debugged the Mac drawing bug and the bot's crashing and getting stuck.
 - Drafted this README and the factual parts of the research log.
 - Walked me through how each part works.

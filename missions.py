@@ -2,8 +2,9 @@
 
 Drive up to a ringing payphone to take a job:
 - Delivery: pick up a package, drop it off before time runs out.
-- Getaway:  pick up the crew (cops get on you), then reach the hideout
-            with no wanted level.
+- Getaway:  pick up the crew (straight to 3 stars), then lose the cops
+            and reach the hideout.
+Rewards: rush $500, delivery $1,000, getaway $3,000.
 - Rush:     cross town before the timer ends.
 """
 
@@ -53,15 +54,15 @@ class MissionManager:
         b = self._far_spot(a, 24)
         if kind == "delivery":
             self.active = Mission(kind, [("Pick up the package", a, None),
-                                         ("Deliver the package", b, None)], 80, 600)
+                                         ("Deliver the package", b, None)], 80, 1000)
         elif kind == "getaway":
             self.active = Mission(kind, [("Pick up the crew", a, "heat"),
-                                         ("Lose the cops, then reach the hideout", b, "clean")], 140, 1200)
+                                         ("Lose the cops, then reach the hideout", b, "clean")], 150, 3000)
         else:
             road_dist = len(astar(self.city.nearest_road(phone), self.city.nearest_road(b),
                                   self.city.road_neighbors))
             time_limit = 6 + road_dist * 32 / 300 * 1.35     # beatable, but you have to hurry
-            self.active = Mission(kind, [("Get across town!", b, None)], time_limit, 400)
+            self.active = Mission(kind, [("Get across town!", b, None)], time_limit, 500)
         return f"New job: {self.active.text}"
 
     def update(self, dt, player_pos, wanted):
@@ -87,7 +88,7 @@ class MissionManager:
             if action == "clean" and wanted > 0:
                 return [("hint", "Lose the cops first!")]
             if action == "heat":
-                events.append(("heat", 2))
+                events.append(("heat", 3))          # crew picked up: straight to 3 stars
             m.stage += 1
             if m.stage == len(m.stages):
                 self.active, self.cooldown = None, 2.0
