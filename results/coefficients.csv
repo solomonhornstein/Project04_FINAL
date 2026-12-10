@@ -67,6 +67,74 @@ bots,left,cops_left,0.278
 bots,left,wanted,0.135
 bots,left,speed,-0.319
 bots,left,on_job,0.302
+RL bot,straight,path_straight,0.307
+RL bot,straight,path_right,-0.264
+RL bot,straight,path_back,0.032
+RL bot,straight,path_left,-0.171
+RL bot,straight,open_straight,0.981
+RL bot,straight,open_right,-0.265
+RL bot,straight,open_left,-1.027
+RL bot,straight,goal_ahead,-0.193
+RL bot,straight,goal_right,-0.204
+RL bot,straight,goal_dist,0.082
+RL bot,straight,cops_straight,0.051
+RL bot,straight,cops_right,0.101
+RL bot,straight,cops_back,0.101
+RL bot,straight,cops_left,-0.164
+RL bot,straight,wanted,0.179
+RL bot,straight,speed,1.746
+RL bot,straight,on_job,-0.008
+RL bot,right,path_straight,-0.493
+RL bot,right,path_right,0.589
+RL bot,right,path_back,0.372
+RL bot,right,path_left,-0.425
+RL bot,right,open_straight,-0.126
+RL bot,right,open_right,1.485
+RL bot,right,open_left,-0.378
+RL bot,right,goal_ahead,-0.265
+RL bot,right,goal_right,0.456
+RL bot,right,goal_dist,-0.018
+RL bot,right,cops_straight,0.01
+RL bot,right,cops_right,0.069
+RL bot,right,cops_back,0.139
+RL bot,right,cops_left,0.057
+RL bot,right,wanted,0.102
+RL bot,right,speed,-0.547
+RL bot,right,on_job,0.155
+RL bot,back,path_straight,-0.254
+RL bot,back,path_right,0.263
+RL bot,back,path_back,-0.061
+RL bot,back,path_left,0.128
+RL bot,back,open_straight,0.237
+RL bot,back,open_right,-0.167
+RL bot,back,open_left,-0.234
+RL bot,back,goal_ahead,0.839
+RL bot,back,goal_right,-0.068
+RL bot,back,goal_dist,0.275
+RL bot,back,cops_straight,-0.301
+RL bot,back,cops_right,-0.331
+RL bot,back,cops_back,-0.159
+RL bot,back,cops_left,0.308
+RL bot,back,wanted,-0.151
+RL bot,back,speed,-0.978
+RL bot,back,on_job,-0.347
+RL bot,left,path_straight,0.439
+RL bot,left,path_right,-0.588
+RL bot,left,path_back,-0.343
+RL bot,left,path_left,0.469
+RL bot,left,open_straight,-1.093
+RL bot,left,open_right,-1.053
+RL bot,left,open_left,1.639
+RL bot,left,goal_ahead,-0.381
+RL bot,left,goal_right,-0.184
+RL bot,left,goal_dist,-0.339
+RL bot,left,cops_straight,0.24
+RL bot,left,cops_right,0.161
+RL bot,left,cops_back,-0.081
+RL bot,left,cops_left,-0.202
+RL bot,left,wanted,-0.13
+RL bot,left,speed,-0.221
+RL bot,left,on_job,0.2
 humans,straight,path_straight,0.016
 humans,straight,path_right,-0.104
 humans,straight,path_back,0.1

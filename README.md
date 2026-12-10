@@ -13,6 +13,8 @@ pip install -r requirements.txt
 python main.py                          # play
 python main.py --player P1 --minutes 5  # play and record a data session
 python generate_bot_data.py             # bot plays 8 x 10 game-minutes, writes data/bot/bot_data.csv
+python train_rl.py                      # trains the Q-learning driver (~4 min), writes q_table.pkl
+python generate_bot_data.py --driver rl # Q-learning bot plays, writes data/rlbot/rl_data.csv
 python experiment.py                    # trains and evaluates, writes results/
 python -m pytest tests                  # tests
 ```
@@ -49,15 +51,28 @@ The goal is the current job target, or the nearest payphone when there is no job
 
 **Traffic** (`traffic.py`): 16 civilian cars drive in the right-hand lane, pick random turns at intersections, and stop for cars ahead. Traffic was added on Dec 8. Every dataset used in the final results was recorded with traffic on.
 
+**Q-learning driver** (`rl_driver.py`, `train_rl.py`): a second bot that *learns* which way to turn, with tabular Q-learning (the method from Project 3). It was added after the first results showed humans follow the shortest route only 47% of the time, versus 94% for the shortest-route bot. The question: does a bot that learns from rewards drive more like a person?
+- *State* at each intersection: which way the shortest route turns, which exits are open, where the nearest police are, and whether it is wanted.
+- *Actions:* straight, right or left (a U-turn only at a dead end).
+- *Rewards:* +1 per road tile closer to its goal, +5/+10/+30 for finishing a job (scaled from the pay), -0.05 per second, -0.5 per second per wanted star, -100 for getting busted.
+- Trained for 40 episodes of 5 game-minutes, exploration falling from 0.3 to 0.05, alpha 0.3 (the best value from Project 3), gamma 0.9. Learning curve: `results/rl_training.png`.
+- Between intersections it drives exactly like the shortest-route bot; only the turn choice is learned. It decides about 3 tiles before each intersection so it can slow down for the turn, and it makes the turn it chose about 93% of the time.
+- What it learned: it gets busted about 2.5x less often than the shortest-route bot, but finishes fewer jobs. When wanted, it usually leaves the shortest route.
+
 **Model** (`experiment.py`): multinomial logistic regression on standardized features (scikit-learn). Turns that are impossible at an intersection are given probability 0.
 
 **Comparisons:**
 - *Always straight*: baseline, since most turns are straight
 - *Shortest route rule*: predict the A* route's turn
 - *LR trained on bots*: trained on 6 bot runs; tested on 2 unseen bot runs and on every human
+- *LR trained on RL bot*: the same, using the Q-learning bot's runs
 - *LR trained on other humans*: leave-one-player-out (train on everyone except one player, test on that player)
 
 **Scoring:** accuracy with 95% Wilson confidence intervals, plus log loss (lower is better; random guessing among 4 turns = 1.39).
+
+**Is a difference real?** Two models are compared on the *same* human turns with an exact McNemar test. Only turns where one model was right and the other wrong count. If the models were equally good, each such turn would be a coin flip, so the p-value is the chance of a split at least that lopsided by luck alone.
+
+**By situation:** human turns are also scored separately on a job (destination known) versus not on a job (destination guessed: the nearest payphone), and wanted versus not wanted. This tests whether the models fail because they cannot know where a person is going.
 
 ## Results
 
@@ -74,6 +89,8 @@ _To fill in as results come in._ Known so far:
 - Only one bot style (shortest route, ignores police), so a bot-trained model cannot learn anything about how drivers react to police.
 - Small human sample: a few hundred decisions from a handful of classmates.
 - The bot always drives the slow beater; humans often steal faster cars. Speed is one of the model's inputs, so this is a difference between the two datasets.
+- The Q-learning driver's behavior depends on the rewards I chose. Different rewards (for example a bigger penalty for being wanted) would make it drive differently.
+- The Q-learning driver cannot make U-turns except at dead ends; humans made U-turns on 6% of turns.
 - The bot is occasionally "rescued" from tight spots; a human would wiggle out instead. The turn in progress is discarded, so it never enters the data.
 
 ## Files
@@ -85,11 +102,14 @@ _To fill in as results come in._ Known so far:
 | `traffic.py` | Civilian traffic |
 | `decisions.py` | Records each intersection decision and its features |
 | `bot_driver.py` | Shortest-route bot that plays by itself |
-| `generate_bot_data.py` | Runs the bot without a window and saves its decisions |
+| `generate_bot_data.py` | Runs a bot without a window and saves its decisions (`--driver rl` for the Q-learning bot) |
+| `rl_driver.py` | Q-learning driver: chooses turns, learns from rewards |
+| `train_rl.py` | Trains the Q-learning driver, saves `q_table.pkl` and the learning curve |
 | `experiment.py` | Training, evaluation, results table and chart |
 | `city.py`, `car.py`, `police.py`, `missions.py`, `pathfinding.py`, `graphics.py`, `settings.py` | The game |
 | `tests/` | Tests for the city, A*, the turn labels, car-switch escapes and chop shops |
-| `data/bot/`, `data/human/` | Recorded decisions |
+| `data/bot/`, `data/rlbot/`, `data/human/` | Recorded decisions |
+| `q_table.pkl` | The trained Q-learning driver |
 | `RESEARCH_LOG.md` | Dated research trail |
 
 ## AI use and other help (Honor Code disclosure)
@@ -98,7 +118,7 @@ I used **Claude (Anthropic)** throughout this project.
 
 **What Claude did:**
 - Brainstormed project ideas with me, and suggested the three candidate research questions (see the research log).
-- Wrote the code: the GTA7 game (including traffic and the HUD), the decision recorder, the bot driver, the bot data generator, the experiment script and the tests.
+- Wrote the code: the GTA7 game (including traffic and the HUD), the decision recorder, the Q-learning driver and its training script, the bot driver, the bot data generator, the experiment script and the tests.
 - Debugged the Mac drawing bug and the bot's crashing and getting stuck.
 - Drafted this README and the factual parts of the research log.
 - Walked me through how each part works.

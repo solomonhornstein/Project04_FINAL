@@ -21,6 +21,8 @@ CRUISE_SPEED = 300
 
 
 class BotDriver:
+    corner_speed = CORNER_SPEED
+
     def __init__(self):
         self.path = []
         self.goal = None
@@ -31,12 +33,24 @@ class BotDriver:
         self.backup_clock = 0.0
         self.rescues = 0             # times the bot had to be put back on the road
 
+    @staticmethod
+    def real_goal(game):
+        """Where the driver is trying to get: the job target, or the nearest payphone."""
+        m = game.missions.active
+        if m:
+            return m.target
+        return min(game.missions.phones,
+                   key=lambda c: game.city.center(c).distance_to(game.player.pos))
+
+    def choose_goal(self, game):
+        """Where to drive right now. The shortest-route bot heads straight for
+        its real goal; the Q-learning driver overrides this."""
+        return self.real_goal(game)
+
     def controls(self, game, dt):
         """Return (throttle, steer, handbrake) for this frame."""
         city, car = game.city, game.player
-        m = game.missions.active
-        goal = m.target if m else min(game.missions.phones,
-                                      key=lambda c: city.center(c).distance_to(car.pos))
+        goal = self.choose_goal(game)
 
         # replan when the goal changes, and every so often in case we drifted
         self.repath_timer -= dt
@@ -71,7 +85,7 @@ class BotDriver:
         want = CRUISE_SPEED
         for a, b, c in zip(points[:5], points[1:6], points[2:7]):
             if (b - a).normalize().dot((c - b).normalize()) < 0.5 if (b - a).length() and (c - b).length() else False:
-                want = CORNER_SPEED
+                want = self.corner_speed
                 break
         if abs(diff) > 0.8:
             want = min(want, 90)
