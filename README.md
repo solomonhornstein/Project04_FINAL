@@ -130,5 +130,3 @@ I used **Claude (Anthropic)** throughout this project.
 - Wrote the "My thoughts" sections of the research log, the interpretation of the results, and the presentation.
 
 **Why:** the brief asks for a project built around a question, not a coding exercise. Using Claude for the code let me spend my time on the question, the experiment design and understanding the results. I made sure I can explain every part myself.
-
-_Update this section as the project changes._
